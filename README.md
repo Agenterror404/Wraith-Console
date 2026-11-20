@@ -1,6 +1,6 @@
 <div align="center">
 
-# 👻 WRAITH CONSOLE
+<img src="assets/wraith-logo.png" alt="WRAITH CONSOLE" width="360">
 
 ### GHOST IN YOUR STACK
 
