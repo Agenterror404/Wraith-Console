@@ -507,6 +507,15 @@ TOOLS = {
     "droopescan":     (_b_recon,     ext.droopescan,                  True),
     "gobuster_vhost": (_b_recon,     ext.gobuster_vhost,              True),
     "nuclei_dast":    (_b_recon,     ext.nuclei_dast,                 True),
+    "schemathesis":   (_b_recon,     ext.schemathesis,                True),
+    "cats":           (_b_recon,     ext.cats,                        True),
+    "wcvs":           (_b_recon,     ext.wcvs,                        True),
+    "nomore403":      (_b_recon,     ext.nomore403,                   True),
+    "gowitness":      (_b_recon,     ext.gowitness,                   True),
+    "gitdump":        (_b_recon,     ext.gitdump,                     True),
+    "retire":         (_b_recon,     ext.retire,                      True),
+    "ssrfmap":        (_b_recon,     ext.ssrfmap,                     True),
+    "zap":            (_b_recon,     ext.zap,                         True),
     "record_finding": (_b_finding,   _record_finding,                 False),
     "export_report":  (_b_report,    _export_report,                  False),
 }
@@ -712,12 +721,19 @@ async def api_results_export(request: Request, tool: str = "", target: str = "",
 
 
 def _write_scope(data: dict) -> None:
-    """Atomic scope.yaml write (temp + os.replace): a crash or a concurrent single+bulk add
-    can't leave a half-written, corrupt allowlist (#12)."""
+    """In-place scope.yaml write. scope.yaml is a single-file bind mount, so the old
+    temp-file + os.replace atomic swap failed with EBUSY (can't rename over a mountpoint).
+    Serialize fully first so a dump error can't truncate the file, then write in place
+    and fsync. (#12)
+    ponytail: small non-atomic window between truncate and write; scope.yaml is a small
+    file edited at human pace and the scope-proxy fails closed on a torn/empty read, so a
+    partial read refuses traffic rather than leaking. For true atomicity, bind-mount the
+    parent dir instead of the single file and restore os.replace."""
     text = yaml.safe_dump(data, sort_keys=False)
-    tmp = SCOPE_FILE.with_suffix(SCOPE_FILE.suffix + ".tmp")
-    tmp.write_text(text)
-    os.replace(tmp, SCOPE_FILE)
+    with open(SCOPE_FILE, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def _valid_host(h: str) -> bool:
@@ -1059,6 +1075,13 @@ _GROUP_LABELS = {
     "session": "Session & Identity",
     "api": "API & GraphQL",
     "js_secrets": "JS & Secrets",
+    "screenshots": "Visual Recon",
+    "exposure": "Exposure & Leaks",
+    "cms": "CMS Deep",
+    "access_control": "Access Control",
+    "cache_smuggling": "Cache & Smuggling",
+    "deep_vuln": "Deep Vuln ⚠",
+    "full_assessment": "Full Assessment ⚠",
 }
 
 
@@ -1077,14 +1100,19 @@ def _group_steps(group: str, target: str) -> list:
                 ("ffuf", lambda: ext.ffuf(target)),
                 ("feroxbuster", lambda: ext.feroxbuster(target)),
                 ("cmseek", lambda: ext.cmseek(target)),
-                ("gobuster_vhost", lambda: ext.gobuster_vhost(target))]
+                ("gobuster_vhost", lambda: ext.gobuster_vhost(target)),
+                ("gowitness", lambda: ext.gowitness(target)),
+                ("gitdump", lambda: ext.gitdump(target))]
     if group == "vuln_scan":
         return [("nuclei", lambda: ext.nuclei(target)),
                 ("nikto", lambda: ext.nikto(target)),
                 ("wapiti", lambda: ext.wapiti(target)),
                 ("wpscan", lambda: ext.wpscan(target)),
                 ("joomscan", lambda: ext.joomscan(target)),
-                ("droopescan", lambda: ext.droopescan(target))]
+                ("droopescan", lambda: ext.droopescan(target)),
+                ("zap", lambda: ext.zap(target)),
+                ("wcvs", lambda: ext.wcvs(target)),
+                ("nomore403", lambda: ext.nomore403(target))]
     if group == "injection_suite":
         return [("injection", lambda: analysis.injection(target)),
                 ("cmdi", lambda: injection.cmdi(target, param)),
@@ -1103,7 +1131,8 @@ def _group_steps(group: str, target: str) -> list:
                 ("corsy", lambda: ext.corsy(target)),
                 ("nosqli", lambda: ext.nosqli(target)),
                 ("ppfuzz", lambda: ext.ppfuzz(target)),
-                ("nuclei_dast", lambda: ext.nuclei_dast(target))]
+                ("nuclei_dast", lambda: ext.nuclei_dast(target)),
+                ("ssrfmap", lambda: ext.ssrfmap(target))]
     if group == "config":
         return [("check_config", lambda: misconfig.check_config(target)),
                 ("tls", lambda: misconfig.tls(target)),
@@ -1117,10 +1146,53 @@ def _group_steps(group: str, target: str) -> list:
                 ("graphw00f", lambda: ext.graphw00f(target)),
                 ("clairvoyance", lambda: ext.clairvoyance(target)),
                 ("kiterunner", lambda: ext.kiterunner(target)),
-                ("smuggler", lambda: ext.smuggler(target))]
+                ("smuggler", lambda: ext.smuggler(target)),
+                ("schemathesis", lambda: ext.schemathesis(target)),
+                ("cats", lambda: ext.cats(target))]
     if group == "js_secrets":
         return [("linkfinder", lambda: ext.linkfinder(target)),
-                ("secretfinder", lambda: ext.secretfinder(target))]
+                ("secretfinder", lambda: ext.secretfinder(target)),
+                ("retire", lambda: ext.retire(target))]
+    if group == "screenshots":
+        return [("gowitness", lambda: ext.gowitness(target)),
+                ("screenshot", lambda: browser.screenshot(target))]
+    if group == "exposure":
+        return [("gitdump", lambda: ext.gitdump(target)),
+                ("secretfinder", lambda: ext.secretfinder(target)),
+                ("linkfinder", lambda: ext.linkfinder(target)),
+                ("retire", lambda: ext.retire(target)),
+                ("gowitness", lambda: ext.gowitness(target))]
+    if group == "cms":
+        return [("cmseek", lambda: ext.cmseek(target)),
+                ("wpscan", lambda: ext.wpscan(target)),
+                ("joomscan", lambda: ext.joomscan(target)),
+                ("droopescan", lambda: ext.droopescan(target))]
+    if group == "access_control":
+        return [("nomore403", lambda: ext.nomore403(target)),
+                ("csrf", lambda: session.csrf(target)),
+                ("auth", lambda: authn.auth(target))]
+    if group == "cache_smuggling":
+        return [("wcvs", lambda: ext.wcvs(target)),
+                ("smuggler", lambda: ext.smuggler(target)),
+                ("crlfuzz", lambda: ext.crlfuzz(target))]
+    if group == "deep_vuln":
+        return [("nuclei", lambda: ext.nuclei(target)),
+                ("nuclei_dast", lambda: ext.nuclei_dast(target)),
+                ("nikto", lambda: ext.nikto(target)),
+                ("wapiti", lambda: ext.wapiti(target)),
+                ("zap", lambda: ext.zap(target)),
+                ("wcvs", lambda: ext.wcvs(target)),
+                ("nomore403", lambda: ext.nomore403(target))]
+    if group == "full_assessment":
+        seen=set(); out=[]
+        for g in ("recon_sweep","screenshots","exposure","api","vuln_scan",
+                  "cms","injection_suite","cache_smuggling","config",
+                  "session","access_control"):
+            for nm, fn in _group_steps(g, target):
+                if nm in seen:
+                    continue
+                seen.add(nm); out.append((nm, fn))
+        return out
     return []
 
 

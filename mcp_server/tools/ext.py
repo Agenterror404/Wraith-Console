@@ -241,3 +241,49 @@ def gobuster_vhost(target: str) -> dict:
 def nuclei_dast(target: str) -> dict:
     """Active-fuzzing vuln scan (injection/SSRF/redirect/XXE) with nuclei -dast."""
     return run("nuclei_dast", target, timeout=620)
+
+
+# --- external-only additions (scope-proxied via the sealed runner) ---
+def schemathesis(target: str) -> dict:
+    """Property-based fuzzing of an OpenAPI/Swagger schema URL with Schemathesis."""
+    return run("schemathesis", target, timeout=320)
+
+
+def cats(target: str) -> dict:
+    """Contract + fuzz testing of an OpenAPI spec URL with CATS."""
+    return run("cats", target, timeout=320)
+
+
+def wcvs(target: str) -> dict:
+    """Web-cache poisoning / deception scan with Web-Cache-Vulnerability-Scanner."""
+    return run("wcvs", target, timeout=320)
+
+
+def nomore403(target: str) -> dict:
+    """Bypass 40x access controls (headers / paths / verbs) with nomore403."""
+    return run("nomore403", target, timeout=200)
+
+
+def gowitness(target: str) -> dict:
+    """Screenshot the target through the scope-proxy with gowitness (visual recon)."""
+    return run("gowitness", target, timeout=140)
+
+
+def gitdump(target: str) -> dict:
+    """Dump an exposed .git dir and scan it for secrets (git-dumper + gitleaks)."""
+    return run("gitdump", target, timeout=200)
+
+
+def retire(target: str) -> dict:
+    """Flag known-vulnerable front-end JS libraries with retire.js."""
+    return run("retire", target, timeout=140)
+
+
+def ssrfmap(target: str) -> dict:
+    """Probe a parameter for SSRF (readfiles/portscan) with SSRFmap (default param: url)."""
+    return run("ssrfmap", target, timeout=320)
+
+
+def zap(target: str) -> dict:
+    """Active web-app vuln scan via OWASP ZAP baseline (through the scope-proxy)."""
+    return run("zap", target, timeout=620)

@@ -26,7 +26,7 @@ import os
 from urllib.parse import urlparse
 
 import httpx  # kept ONLY to re-raise the httpx-typed errors the callers already catch
-from curl_cffi import CurlOpt
+from curl_cffi import CurlHttpVersion, CurlOpt
 from curl_cffi import requests as _cc
 from curl_cffi.requests import exceptions as _cce
 
@@ -86,7 +86,15 @@ def _map(kw: dict) -> dict:
 def _session(url: str) -> "_cc.Session":
     host, _ = _host_port(url)
     ip = resolve_pin(host)  # validates (raises scope_guard.OutOfScope on blocked/rebind) + returns a vetted IP
-    return _cc.Session(impersonate=IMPERSONATE, curl_options=_pin_opts(host, ip))
+    # curl_cffi chrome impersonation negotiates HTTP/2 by default. Over cleartext HTTP a
+    # plain HTTP/1.1 server rejects the h2 preface and drops the connection ("empty reply"),
+    # silently breaking every in-process tool against an http:// target. Real Chrome only
+    # speaks h2 over TLS anyway, so pin HTTP/1.1 for http:// (no fingerprint loss) and leave
+    # https:// on the default (ALPN-negotiated h2, matching Chrome).
+    kw = {"impersonate": IMPERSONATE, "curl_options": _pin_opts(host, ip)}
+    if urlparse(url if "://" in url else f"http://{url}").scheme != "https":
+        kw["http_version"] = CurlHttpVersion.V1_1
+    return _cc.Session(**kw)
 
 
 def _reraise(e: Exception):

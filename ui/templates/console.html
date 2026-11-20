@@ -66,6 +66,16 @@
               <form class="ajax bulk" action="/api/bulk/session" data-target="#res-bulk" data-label="Session &amp; Identity"><button class="run" type="submit">▶ SESSION &amp; IDENTITY</button></form>
               <form class="ajax bulk" action="/api/bulk/api" data-target="#res-bulk" data-label="API &amp; GraphQL"><button class="run" type="submit">▶ API &amp; GRAPHQL</button></form>
               <form class="ajax bulk" action="/api/bulk/js_secrets" data-target="#res-bulk" data-label="JS &amp; Secrets"><button class="run" type="submit">▶ JS &amp; SECRETS</button></form>
+              <form class="ajax bulk" action="/api/bulk/screenshots" data-target="#res-bulk" data-label="Visual Recon"><button class="run" type="submit">▶ VISUAL RECON</button></form>
+              <form class="ajax bulk" action="/api/bulk/exposure" data-target="#res-bulk" data-label="Exposure &amp; Leaks"><button class="run" type="submit">▶ EXPOSURE &amp; LEAKS</button></form>
+              <form class="ajax bulk" action="/api/bulk/cms" data-target="#res-bulk" data-label="CMS Deep"><button class="run" type="submit">▶ CMS DEEP</button></form>
+              <form class="ajax bulk" action="/api/bulk/access_control" data-target="#res-bulk" data-label="Access Control"><button class="run" type="submit">▶ ACCESS CONTROL</button></form>
+              <form class="ajax bulk" action="/api/bulk/cache_smuggling" data-target="#res-bulk" data-label="Cache &amp; Smuggling"><button class="run" type="submit">▶ CACHE &amp; SMUGGLING</button></form>
+            </div>
+            <div class="hint" style="margin:12px 0 4px">Big runs — many tools in sequence, scope-gated &amp; STOP-able:</div>
+            <div class="row" style="flex-wrap:wrap;gap:8px">
+              <form class="ajax bulk" action="/api/bulk/deep_vuln" data-target="#res-bulk" data-label="Deep Vuln"><button class="run danger" type="submit">▶ DEEP VULN ⚠</button></form>
+              <form class="ajax bulk" action="/api/bulk/full_assessment" data-target="#res-bulk" data-label="Full Assessment"><button class="run danger" type="submit">▶ FULL ASSESSMENT ⚠</button></form>
             </div>
             <div class="result" id="res-bulk"></div>
           </div>
@@ -500,6 +510,69 @@
       <div class="f"><label>jwt token</label><input name="jwt" placeholder="eyJ..."></div>
       <button class="run" type="submit">▶ RUN jwt_tool</button></form>
     <div class="result" id="res-jwt_tool"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">schemathesis()</span><span class="cat">api</span></div>
+            <div class="td"><div class="desc">Property-based fuzzing of an OpenAPI/Swagger schema URL (point at a spec).</div>
+              <form class="ajax" action="/api/tool/schemathesis" data-target="#res-schemathesis" data-label="schemathesis">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run danger" type="submit">▶ RUN schemathesis</button></form>
+              <div class="result" id="res-schemathesis"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">cats()</span><span class="cat">api</span></div>
+            <div class="td"><div class="desc">Contract + fuzz testing of an OpenAPI spec URL.</div>
+              <form class="ajax" action="/api/tool/cats" data-target="#res-cats" data-label="cats">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run danger" type="submit">▶ RUN cats</button></form>
+              <div class="result" id="res-cats"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">wcvs()</span><span class="cat">scanner</span></div>
+            <div class="td"><div class="desc">Web-cache poisoning / deception scan.</div>
+              <form class="ajax" action="/api/tool/wcvs" data-target="#res-wcvs" data-label="wcvs">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN wcvs</button></form>
+              <div class="result" id="res-wcvs"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">nomore403()</span><span class="cat">access</span></div>
+            <div class="td"><div class="desc">Bypass 40x access controls (headers / paths / verbs).</div>
+              <form class="ajax" action="/api/tool/nomore403" data-target="#res-nomore403" data-label="nomore403">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN nomore403</button></form>
+              <div class="result" id="res-nomore403"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">gowitness()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Screenshot the target through the proxy (visual recon).</div>
+              <form class="ajax" action="/api/tool/gowitness" data-target="#res-gowitness" data-label="gowitness">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN gowitness</button></form>
+              <div class="result" id="res-gowitness"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">gitdump()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Dump an exposed .git dir and scan it for secrets.</div>
+              <form class="ajax" action="/api/tool/gitdump" data-target="#res-gitdump" data-label="gitdump">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN gitdump</button></form>
+              <div class="result" id="res-gitdump"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">retire()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Flag known-vulnerable front-end JS libraries (retire.js).</div>
+              <form class="ajax" action="/api/tool/retire" data-target="#res-retire" data-label="retire">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN retire</button></form>
+              <div class="result" id="res-retire"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">ssrfmap()</span><span class="cat">injection</span></div>
+            <div class="td"><div class="desc">Probe a parameter for SSRF (readfiles/portscan). Default param: url.</div>
+              <form class="ajax" action="/api/tool/ssrfmap" data-target="#res-ssrfmap" data-label="ssrfmap">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000/rest/products/search?q=1"></div>
+                <button class="run danger" type="submit">▶ RUN ssrfmap</button></form>
+              <div class="result" id="res-ssrfmap"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">zap()</span><span class="cat">scanner</span></div>
+            <div class="td"><div class="desc">Active web-app vuln scan via OWASP ZAP baseline.</div>
+              <form class="ajax" action="/api/tool/zap" data-target="#res-zap" data-label="zap">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run danger" type="submit">▶ RUN zap</button></form>
+              <div class="result" id="res-zap"></div></div></div>
 
           <div class="tool"><div class="th"><span class="nm">record_finding()</span><span class="cat">evidence</span></div>
             <div class="td"><div class="desc">Record a CONFIRMED finding — proof is required.</div>
