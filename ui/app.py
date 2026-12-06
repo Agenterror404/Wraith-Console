@@ -11,7 +11,7 @@ Security model (in-process execution; the scope guard is THE boundary):
 - Strict CSP (script-src 'self'; no inline/eval, no third-party JS), security headers,
   no debug/stack traces to the client.
 - Login is rate-limited; tool runs are capped by a bounded worker pool.
-- Intended to be exposed only on a trusted/private network (VPN or loopback); this app
+- Reachable only on the host private IP (docker publishes there only); this app
   is the single component with egress, which is why auth + scope guard matter here.
 
 Run: uvicorn ui.app:app --host 0.0.0.0 --port 8000
@@ -43,7 +43,7 @@ from mcp_server import findings
 from mcp_server.aggregate import _is_targetish, _walk_strings
 from mcp_server.config import EVIDENCE_DIR, SCOPE_FILE, load_scope
 from mcp_server.scope_guard import OutOfScope, check as scope_check, host_blocked
-from mcp_server.tools import analysis, api, authn, browser, ext, injection, misconfig, recon, session, webflaws
+from mcp_server.tools import analysis, api, authbypass, authn, browser, ext, injection, misconfig, nextjs, osint, recon, scanners, session, takeover, webflaws
 
 # ---------------------------------------------------------------- config / secrets
 HERE = Path(__file__).parent
@@ -161,7 +161,7 @@ _LOG: deque[dict] = deque(maxlen=400)
 _AUDIT = PRIVATE_DIR / "ui-audit.log"
 
 templates = Jinja2Templates(directory=str(HERE / "templates"))
-app = FastAPI(title="Wraith Console", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Console", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 
 
@@ -249,7 +249,7 @@ async def _headers(request: Request, call_next):
     resp.headers["Referrer-Policy"] = "same-origin"
     resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     resp.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
-    resp.headers["Server"] = "wraith"  # don't leak the uvicorn version
+    resp.headers["Server"] = "nginx"  # decoy; don't leak the uvicorn version
     return resp
 
 
@@ -447,6 +447,39 @@ def _export_report(**kw):
 
 
 # name -> (builder, callable, is_network_tool)
+
+def _b_nextjs(f):       return {"target": f["target"]}
+def _b_signup_fire(f):  return {"target": f["target"], "endpoint": (f.get("endpoint") or "").strip(),
+                                "body": _parse_json_obj(f.get("body", ""), "body") or None,
+                                "count": f.get("count") or 15, "fire": True}
+def _b_signup_plan(f):  return {"target": f["target"], "endpoint": (f.get("endpoint") or "").strip(),
+                                "body": _parse_json_obj(f.get("body", ""), "body") or None,
+                                "count": f.get("count") or 15, "fire": False}
+def _b_mw(f):           return {"target": f["target"], "path": (f.get("path") or "").strip()}
+def _b_auth_race(f):    return {"target": f["target"], "path": (f.get("path") or "/dashboard").strip(),
+                                "cookie": (f.get("cookie") or "").strip(), "count": f.get("count") or 30}
+def _b_coldstart(f):    return {"target": f["target"], "path": (f.get("path") or "/api/session").strip(),
+                                "count": f.get("count") or 20}
+def _b_preview(f):      return {"target": f["target"], "extra": (f.get("extra") or "").strip()}
+def _b_route(f):        return {"target": f["target"], "routes": (f.get("routes") or "").strip()}
+def _b_poison(f):       return {"target": f["target"], "header": (f.get("header") or "x-forwarded-host").strip(),
+                                "value": (f.get("value") or "").strip()}
+def _b_idor(f):         return {"target": f["target"], "endpoint": (f.get("endpoint") or "").strip(),
+                                "cookie": (f.get("cookie") or "").strip(),
+                                "start": f.get("start") or 1, "count": f.get("count") or 10}
+def _b_mass(f):         return {"target": f["target"], "endpoint": (f.get("endpoint") or "").strip(),
+                                "cookie": (f.get("cookie") or "").strip(), "body": (f.get("body") or "").strip(),
+                                "method": (f.get("method") or "POST").upper()}
+def _b_login(f):        return {"target": f["target"], "endpoint": (f.get("endpoint") or "/login").strip(),
+                                "user_field": (f.get("user_field") or "email").strip(),
+                                "pass_field": (f.get("pass_field") or "password").strip()}
+def _b_proto(f):        return {"target": f["target"], "endpoint": (f.get("endpoint") or "").strip()}
+def _b_passreset(f):    return {"target": f["target"], "endpoint": (f.get("endpoint") or "").strip(),
+                                "email": (f.get("email") or "").strip()}
+def _b_sub(f):          return {"target": f["target"], "subdomains": (f.get("subdomains") or "").strip()}
+def _b_bucket(f):       return {"target": f["target"], "names": (f.get("names") or "").strip()}
+
+
 TOOLS = {
     "show_scope":     (_b_scope,     lambda **k: load_scope(),        False),
     "recon_http":     (_b_recon,     recon.recon_http,                True),
@@ -516,9 +549,211 @@ TOOLS = {
     "retire":         (_b_recon,     ext.retire,                      True),
     "ssrfmap":        (_b_recon,     ext.ssrfmap,                     True),
     "zap":            (_b_recon,     ext.zap,                         True),
+    # --- OSINT (third-party intel about an in-scope target; keyless + keyed/dormant) ---
+    "crtsh":             (_b_recon, osint.crtsh,             True),
+    "wayback":           (_b_recon, osint.wayback,           True),
+    "wappalyzer":        (_b_recon, osint.wappalyzer,        True),
+    "shodan_internetdb": (_b_recon, osint.shodan_internetdb, True),
+    "shodan_host":       (_b_recon, osint.shodan_host,       True),
+    "builtwith":         (_b_recon, osint.builtwith,         True),
+    "securitytrails":    (_b_recon, osint.securitytrails,    True),
+    "fofa":              (_b_recon, osint.fofa,              True),
+    # --- port scanners (scope-locked to one host, connect-scan, tunneled) ---
+    "nmap_scan":         (_b_recon, scanners.nmap_scan,    True),
+    "naabu_scan":        (_b_recon, scanners.naabu_scan,   True),
+    "masscan_scan":      (_b_recon, scanners.masscan_scan, True),
+    "sslscan_scan":      (_b_recon, scanners.sslscan_scan, True),
+    "jarm_scan":         (_b_recon, scanners.jarm_scan,    True),
     "record_finding": (_b_finding,   _record_finding,                 False),
     "export_report":  (_b_report,    _export_report,                  False),
+    "nextjs_recon":      (_b_nextjs,      nextjs.nextjs_recon, True),
+    "signup_race":       (_b_signup_fire, nextjs.signup_race,  True),
+    "signup_race_plan":  (_b_signup_plan, nextjs.signup_race,  True),
+    "source_map_scan":    (_b_recon,       nextjs.source_map_scan,     True),
+    "build_manifest_enum":(_b_recon,       nextjs.build_manifest_enum, True),
+    "middleware_bypass":  (_b_mw,          nextjs.middleware_bypass,   True),
+    "cache_probe":        (_b_recon,       nextjs.cache_probe,         True),
+    "auth_race":          (_b_auth_race,   nextjs.auth_race,           True),
+    "coldstart_race":     (_b_coldstart,   nextjs.coldstart_race,      True),
+    "preview_enum":       (_b_preview,     nextjs.preview_enum,        True),
+    "vercel_ids":         (_b_recon,       nextjs.vercel_ids,          True),
+    "vercel_suite":       (_b_recon,       nextjs.vercel_suite,        True),
+    "source_pull":        (_b_recon,       nextjs.source_pull,         True),
+    "route_probe":        (_b_route,       nextjs.route_probe,         True),
+    "supabase_probe":     (_b_recon,       nextjs.supabase_probe,      True),
+    "cache_poison":       (_b_poison,      nextjs.cache_poison,        True),
+    "auto_attack":        (_b_recon,       nextjs.auto_attack,         True),
+    "login_bypass":                (_b_login,     authbypass.login_bypass,                 True),
+    "middleware_subrequest_bypass":(_b_mw,        authbypass.middleware_subrequest_bypass, True),
+    "nextjs_image_ssrf":           (_b_recon,     authbypass.nextjs_image_ssrf,            True),
+    "proto_pollution":             (_b_proto,     authbypass.proto_pollution,              True),
+    "oauth_probe":                 (_b_recon,     authbypass.oauth_probe,                  True),
+    "passwreset_probe":            (_b_passreset, authbypass.passwreset_probe,             True),
+    "subdomain_takeover":          (_b_sub,       takeover.subdomain_takeover,             True),
+    "cloud_buckets":               (_b_bucket,    takeover.cloud_buckets,                  True),
+    "backend_discover":   (_b_recon,       nextjs.backend_discover,    True),
+    "server_action_probe":(_b_recon,       nextjs.server_action_probe, True),
+    "idor_hunt":          (_b_idor,        nextjs.idor_hunt,           True),
+    "mass_assign":        (_b_mass,        nextjs.mass_assign,         True),
 }
+
+
+# ---- drop-in custom tools: scanned from WRAITH_CUSTOM_DIR, safety-screened, scope-gated ----
+from mcp_server import custom_loader
+
+CUSTOM_LOADED: dict = {}
+CUSTOM_REJECTED: list = []
+_CUSTOM_NAMES: set = set()
+
+
+def _b_custom(params):
+    def _b(f):
+        d = {"target": f["target"]}
+        for pm in params:
+            d[pm] = (f.get(pm) or "").strip()
+        return d
+    return _b
+
+
+def _load_custom():
+    global CUSTOM_LOADED, CUSTOM_REJECTED, _CUSTOM_NAMES
+    loaded, rejected = custom_loader.load()
+    for k in _CUSTOM_NAMES:
+        TOOLS.pop(k, None)
+    _CUSTOM_NAMES = set()
+    for nm, meta in loaded.items():
+        if nm in TOOLS:   # never shadow a built-in tool
+            rejected.append({"file": meta["file"], "reason": "name '%s' already exists" % nm})
+            continue
+        TOOLS[nm] = (_b_custom(meta["params"]), meta["fn"], True)
+        _CUSTOM_NAMES.add(nm)
+    CUSTOM_LOADED, CUSTOM_REJECTED = loaded, rejected
+    return loaded, rejected
+
+
+_load_custom()
+
+
+def _custom_view():
+    return ([{"name": n, "file": m["file"], "params": m["params"],
+              "level": m.get("level", "ok"), "warnings": m.get("warnings", [])}
+             for n, m in CUSTOM_LOADED.items()], CUSTOM_REJECTED)
+
+
+@app.post("/api/custom/reload", response_class=HTMLResponse)
+async def custom_reload(request: Request, csrf: str = Form(None)):
+    sess, err = _guard_post(request, csrf)
+    if err:
+        return err
+    loaded, rejected = _load_custom()
+    rows = "".join("<div class='hint'>loaded <b>%s</b> [%s] &middot; %s</div>" % (n, m.get("level", "ok"), m["file"]) for n, m in loaded.items())
+    rows += "".join("<div class='hint' style='color:var(--orange)'>could not load %s &mdash; %s</div>" % (r["file"], r["reason"]) for r in rejected)
+    return HTMLResponse("<div><b>%d loaded, %d errors.</b> Refresh to see new cards.</div>%s" % (len(loaded), len(rejected), rows))
+
+
+# ---- saved-run holder: save a tool run, scaffold it into a draft Custom tool later ----
+import time as _t
+import uuid as _uuid
+import re as _re
+import mcp_server as _mcp
+
+_HOLDER = Path(os.environ.get("WRAITH_CUSTOM_DATA", "/app/evidence/_holder")) / "saved_runs"
+_DRAFTS = Path(os.environ.get("WRAITH_CUSTOM_DATA", "/app/evidence/_holder")) / "tools"
+for _d in (_HOLDER, _DRAFTS):
+    try:
+        _d.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
+try:
+    _SCAFFOLD = (Path(_mcp.__file__).parent / "scaffold_template.txt").read_text()
+except Exception:
+    _SCAFFOLD = ""
+
+
+def _slug(s):
+    s = _re.sub(r"[^A-Za-z0-9_]+", "_", (s or "").strip()).strip("_").lower()
+    return (s or "run")[:40]
+
+
+def _saved_runs():
+    rows = []
+    if _HOLDER.is_dir():
+        for fp in sorted(_HOLDER.glob("*.json"), reverse=True):
+            try:
+                d = json.loads(fp.read_text())
+                d["file"] = fp.name
+                rows.append(d)
+            except Exception:
+                pass
+    return rows
+
+
+@app.post("/api/runs/save", response_class=HTMLResponse)
+async def runs_save(request: Request, csrf: str = Form(None)):
+    sess, err = _guard_post(request, csrf)
+    if err:
+        return err
+    form = {k: (v if isinstance(v, str) else "") for k, v in (await request.form()).items()}
+    tool = form.get("tool", "").strip()
+    target = form.get("target", "").strip()
+    if not tool:
+        return HTMLResponse("<span class='hint'>nothing to save</span>")
+    rows = [r for r in findings.load_results() if r.get("tool") == tool and (not target or r.get("target") == target)]
+    if not rows:
+        return HTMLResponse("<span class='hint'>no captured run found</span>")
+    row = rows[-1]
+    rid = _uuid.uuid4().hex[:8]
+    rec = {"id": rid, "ts": row.get("ts", _t.time()), "tool": tool, "target": target,
+           "kind": row.get("kind", "tool"), "output": row.get("output", "")}
+    try:
+        _HOLDER.mkdir(parents=True, exist_ok=True)
+        (_HOLDER / (_slug(tool) + "_" + rid + ".json")).write_text(json.dumps(rec, indent=2))
+    except Exception as e:
+        return HTMLResponse("<span class='hint' style='color:var(--red)'>save failed: %s</span>" % e.__class__.__name__)
+    return HTMLResponse("<span class='hint' style='color:var(--cyan)'>saved to holder (Saved tab)</span>")
+
+
+@app.post("/api/runs/delete", response_class=HTMLResponse)
+async def runs_delete(request: Request, csrf: str = Form(None)):
+    sess, err = _guard_post(request, csrf)
+    if err:
+        return err
+    form = {k: (v if isinstance(v, str) else "") for k, v in (await request.form()).items()}
+    fn = os.path.basename(form.get("file", "").strip())
+    if fn.endswith(".json") and (_HOLDER / fn).is_file():
+        try:
+            (_HOLDER / fn).unlink()
+        except Exception:
+            pass
+    return HTMLResponse("<span class='hint'>deleted - refresh</span>")
+
+
+@app.post("/api/runs/scaffold", response_class=HTMLResponse)
+async def runs_scaffold(request: Request, csrf: str = Form(None)):
+    sess, err = _guard_post(request, csrf)
+    if err:
+        return err
+    form = {k: (v if isinstance(v, str) else "") for k, v in (await request.form()).items()}
+    fn = os.path.basename(form.get("file", "").strip())
+    fp = _HOLDER / fn
+    if not fp.is_file():
+        return HTMLResponse("<span class='hint'>saved run not found</span>")
+    try:
+        rec = json.loads(fp.read_text())
+    except Exception:
+        return HTMLResponse("<span class='hint'>saved run unreadable</span>")
+    name = _slug((form.get("name") or rec.get("tool", "tool")) + "_draft")
+    sample = (rec.get("output", "") or "")[:1200].replace('"""', "'")
+    import datetime as _dt
+    code = _SCAFFOLD.format(name=name, tool=rec.get("tool", ""), target=rec.get("target", ""),
+                            ts=_dt.datetime.now().strftime("%Y-%m-%d %H:%M"), sample=sample)
+    try:
+        _DRAFTS.mkdir(parents=True, exist_ok=True)
+        (_DRAFTS / (name + ".py")).write_text(code)
+        _load_custom()
+    except Exception as e:
+        return HTMLResponse("<span class='hint' style='color:var(--red)'>scaffold failed: %s</span>" % e.__class__.__name__)
+    return HTMLResponse("<span class='hint' style='color:var(--cyan)'>scaffolded %s - edit custom_data/tools/%s.py; it is on the Custom tab now</span>" % (name, name))
 
 
 # ---------------------------------------------------------------- pages
@@ -529,9 +764,11 @@ async def index(request: Request):
         return RedirectResponse("/login", status_code=302)
     from mcp_server.tools.browser import exit_info  # read-only active-exit badge (P2-3)
     ex = exit_info()
+    cust, crej = _custom_view()
     return templates.TemplateResponse("console.html", {
         "request": request, "csrf": sess["csrf"],
-        "exit_city": ex["city"], "exit_tz": ex["tz"]})
+        "exit_city": ex["city"], "exit_tz": ex["tz"],
+        "custom_tools": cust, "custom_errors": crej, "saved_runs": _saved_runs()})
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -938,7 +1175,7 @@ async def run_tool(request: Request, name: str, csrf: str = Form(None)):
     return templates.TemplateResponse(
         "_result.html",
         {"request": request, "tool": name, "target": target, "refused": None,
-         "result_text": pretty})
+         "result_text": pretty, "rid": _uuid.uuid4().hex[:8]})
 
 
 # ---------------------------------------------------------------- bulk scan

@@ -207,3 +207,7 @@ a.addbtn{display:inline-block;text-decoration:none;text-align:center}
   .nav{flex-direction:row;flex-wrap:wrap;margin:0}
   .brandmark{margin:0 10px 0 0}
 }
+
+/* grouped tool columns: a group header spans all grid columns; its cards flow beneath */
+.grouphead{grid-column:1/-1;margin:20px 0 2px}
+.tools > .grouphead:first-child{margin-top:4px}

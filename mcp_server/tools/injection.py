@@ -5,6 +5,7 @@ evaluation, or file-content read). Authorized targets only — scope-gated.
 
 Covers Shannon ✅ INPV-11/12 (code/command injection), INPV-18 (SSTI), ATHZ-01 (LFI).
 """
+import secrets
 import time
 
 import httpx
@@ -13,7 +14,7 @@ from .. import safehttp, stealth
 from ..config import HTTP_TIMEOUT
 from ..scope_guard import check
 
-CMDI_MARKER = "WRAITHCMDI9271"
+CMDI_MARKER = secrets.token_hex(6)  # random per run: detects echo, no reusable signature
 # {m} -> marker. Separators cover sh/bash and cmd.exe. Echo = confirmed; sleep = blind/time-based.
 _CMDI = [
     ";echo {m};", ";sleep 5;", "& echo {m}", "& timeout /t 5", "| echo {m}",

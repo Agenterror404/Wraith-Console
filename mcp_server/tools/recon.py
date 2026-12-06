@@ -93,7 +93,7 @@ def enum_paths(target: str, wordlist_path: str | None = None) -> dict:
         # false positives — otherwise every probed path looks like a hit.
         try:
             stealth.jitter()
-            br = c.get(base + "/wraith-probe-" + _secrets.token_hex(8) + "/does-not-exist")
+            br = c.get(base + "/" + _secrets.token_hex(8) + "/does-not-exist")
             catch_all = {"status": br.status_code, "len": len(br.content)}  # whatever the edge says to an unknown path
         except httpx.HTTPError:
             pass

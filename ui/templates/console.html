@@ -18,6 +18,8 @@
     <nav class="nav">
       <button class="on" data-view="dash"><span class="ic">◰</span><span>Dashboard</span></button>
       <button data-view="tools"><span class="ic">⌘</span><span>Tools</span></button>
+      <button data-view="custom"><span class="ic">+</span><span>Custom</span></button>
+      <button data-view="saved"><span class="ic">*</span><span>Saved</span></button>
       <button data-view="scope"><span class="ic">⛊</span><span>Scope</span></button>
       <button data-view="findings"><span class="ic">⚑</span><span>Findings</span></button>
       <button data-view="settings"><span class="ic">⚙</span><span>Settings</span></button>
@@ -32,7 +34,7 @@
       <div class="wordmark" data-text="WRAITH">WRAITH</div>
       <span class="tag">ghost in your stack</span>
       <div class="right">
-        <div class="exit" title="Active network exit (set via PENTEST_EXIT; browser tz/geo follows it)">⇄ {{ exit_city }} · {{ exit_tz }}</div>
+        <div class="exit" title="Active WireGuard exit (set via PENTEST_EXIT; browser tz/geo follows it)">⇄ {{ exit_city }} · {{ exit_tz }}</div>
         <div class="status"><span class="dot"></span> ARMED · SCOPE-LOCKED</div>
       </div>
     </header>
@@ -93,6 +95,299 @@
             authorized to test under <b>Scope</b>, then drive any of the ten tools from <b>Tools</b>. Confirmed
             findings (with proof) collect under <b>Findings</b> and export to a markdown report.</p>
           </div>
+        </div>
+
+        <div class="tools">
+          <div class="grouphead"><div class="eyebrow">osint — third-party intel about an in-scope target</div></div>
+
+          <div class="tool"><div class="th"><span class="nm">crtsh()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">crt.sh certificate-transparency: subdomains/certs for the domain. Keyless, passive.</div>
+              <form class="ajax" action="/api/tool/crtsh" data-target="#res-crtsh" data-label="crtsh">
+                <div class="f"><label>target</label><input name="target" value="apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN crtsh</button></form>
+              <div class="result" id="res-crtsh"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">wayback()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">Historical URLs for the domain from the Wayback Machine (archive.org). Keyless, passive.</div>
+              <form class="ajax" action="/api/tool/wayback" data-target="#res-wayback" data-label="wayback">
+                <div class="f"><label>target</label><input name="target" value="apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN wayback</button></form>
+              <div class="result" id="res-wayback"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">wappalyzer()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">Wappalyzer tech fingerprint (fetched Chrome-impersonated + tunneled, analyzed offline). One in-scope host.</div>
+              <form class="ajax" action="/api/tool/wappalyzer" data-target="#res-wappalyzer" data-label="wappalyzer">
+                <div class="f"><label>target</label><input name="target" value="https://apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN wappalyzer</button></form>
+              <div class="result" id="res-wappalyzer"></div></div></div>
+
+
+
+          <div class="tool"><div class="th"><span class="nm">shodan_internetdb()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">Shodan InternetDB: open ports, CPEs, tags, CVEs for the target IP. Keyless.</div>
+              <form class="ajax" action="/api/tool/shodan_internetdb" data-target="#res-shodan_internetdb" data-label="shodan_internetdb">
+                <div class="f"><label>target</label><input name="target" value="apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN shodan_internetdb</button></form>
+              <div class="result" id="res-shodan_internetdb"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">shodan_host()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">Shodan full host lookup (needs SHODAN_API_KEY, free tier 100/mo). Dormant without a key.</div>
+              <form class="ajax" action="/api/tool/shodan_host" data-target="#res-shodan_host" data-label="shodan_host">
+                <div class="f"><label>target</label><input name="target" value="apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN shodan_host</button></form>
+              <div class="result" id="res-shodan_host"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">builtwith()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">BuiltWith tech stack for the domain (needs BUILTWITH_API_KEY, free). Dormant without a key.</div>
+              <form class="ajax" action="/api/tool/builtwith" data-target="#res-builtwith" data-label="builtwith">
+                <div class="f"><label>target</label><input name="target" value="apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN builtwith</button></form>
+              <div class="result" id="res-builtwith"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">securitytrails()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">SecurityTrails subdomains/DNS (needs paid SECURITYTRAILS_API_KEY). Dormant without a key.</div>
+              <form class="ajax" action="/api/tool/securitytrails" data-target="#res-securitytrails" data-label="securitytrails">
+                <div class="f"><label>target</label><input name="target" value="apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN securitytrails</button></form>
+              <div class="result" id="res-securitytrails"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">fofa()</span><span class="cat">osint</span></div>
+            <div class="td"><div class="desc">FOFA asset search (needs FOFA_EMAIL + FOFA_KEY, free tier). Dormant without a key.</div>
+              <form class="ajax" action="/api/tool/fofa" data-target="#res-fofa" data-label="fofa">
+                <div class="f"><label>target</label><input name="target" value="apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN fofa</button></form>
+              <div class="result" id="res-fofa"></div></div></div>
+
+          <div class="grouphead"><div class="eyebrow">port scanners — connect-scan, scope-locked to one host, tunneled</div></div>
+
+          <div class="tool"><div class="th"><span class="nm">nmap_scan()</span><span class="cat">scanner</span></div>
+            <div class="td"><div class="desc">nmap TCP connect scan + light service/version detection (top 1000 ports). One in-scope host.</div>
+              <form class="ajax" action="/api/tool/nmap_scan" data-target="#res-nmap_scan" data-label="nmap_scan">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN nmap_scan</button></form>
+              <div class="result" id="res-nmap_scan"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">naabu_scan()</span><span class="cat">scanner</span></div>
+            <div class="td"><div class="desc">naabu fast TCP connect port sweep (top 1000 ports). One in-scope host.</div>
+              <form class="ajax" action="/api/tool/naabu_scan" data-target="#res-naabu_scan" data-label="naabu_scan">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN naabu_scan</button></form>
+              <div class="result" id="res-naabu_scan"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">masscan_scan()</span><span class="cat">scanner</span></div>
+            <div class="td"><div class="desc">masscan raw-socket SYN sweep (CAP_NET_RAW). One in-scope IP; best on direct/internal targets.</div>
+              <form class="ajax" action="/api/tool/masscan_scan" data-target="#res-masscan_scan" data-label="masscan_scan">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                <button class="run" type="submit">▶ RUN masscan_scan</button></form>
+              <div class="result" id="res-masscan_scan"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">sslscan_scan()</span><span class="cat">scanner</span></div>
+            <div class="td"><div class="desc">sslscan TLS protocols + accepted ciphers on the target TLS port. One in-scope host.</div>
+              <form class="ajax" action="/api/tool/sslscan_scan" data-target="#res-sslscan_scan" data-label="sslscan_scan">
+                <div class="f"><label>target</label><input name="target" value="https://apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN sslscan_scan</button></form>
+              <div class="result" id="res-sslscan_scan"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">jarm_scan()</span><span class="cat">scanner</span></div>
+            <div class="td"><div class="desc">JARM active TLS fingerprint (identifies the TLS stack / shared infra). One in-scope host.</div>
+              <form class="ajax" action="/api/tool/jarm_scan" data-target="#res-jarm_scan" data-label="jarm_scan">
+                <div class="f"><label>target</label><input name="target" value="https://apexcappartners.com"></div>
+                <button class="run" type="submit">▶ RUN jarm_scan</button></form>
+              <div class="result" id="res-jarm_scan"></div></div></div>
+          <div class="grouphead"><div class="eyebrow">Next.js / Vercel app testing — framework-specific, scope-locked, tunneled</div></div>
+
+          <div class="tool"><div class="th"><span class="nm">nextjs_recon()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Next.js/Vercel recon: build-ID → /_next/data RSC endpoints, NextAuth /api/auth/* , Vercel artifacts, Supabase/Firebase client-key exposure, API routes, read-only IDOR sweep. One in-scope host.</div>
+              <form class="ajax" action="/api/tool/nextjs_recon" data-target="#res-nextjs_recon" data-label="nextjs_recon">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN nextjs_recon</button></form>
+              <div class="result" id="res-nextjs_recon"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">signup_race_plan()</span><span class="cat">manual</span></div>
+            <div class="td"><div class="desc"><b>Manual.</b> Discovers the signup endpoint and returns the exact concurrent-POST recipe (curl + JSON body) to run by hand. Sends <b>nothing</b>. Safe.</div>
+              <form class="ajax" action="/api/tool/signup_race_plan" data-target="#res-signup_race_plan" data-label="signup_race_plan">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <div class="f"><label>endpoint (blank = auto-discover)</label><input name="endpoint" value="" placeholder="/api/auth/register"></div>
+                <div class="f"><label>body (JSON, blank = generated identity)</label><textarea name="body" placeholder='{"email":"x@y.com","password":"..."}'></textarea></div>
+                <div class="f" style="max-width:120px"><label>count</label><input name="count" value="15"></div>
+                <button class="run" type="submit">▶ BUILD recipe (no send)</button></form>
+              <div class="result" id="res-signup_race_plan"></div></div></div>
+
+          <div class="tool"><div class="th"><span class="nm">signup_race()</span><span class="cat" style="background:var(--red);color:#fff">automated · fires</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Automated — fires live.</b> Sends <b>count</b> concurrent POSTs with the SAME identity behind a barrier; 2+ accepted (200/201) = uniqueness race (duplicate accounts). <b style="color:var(--red)">This CREATES accounts on the target.</b> In-scope only, capped at 50.</div>
+              <form class="ajax" action="/api/tool/signup_race" data-target="#res-signup_race" data-label="signup_race">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <div class="f"><label>endpoint (blank = auto-discover)</label><input name="endpoint" value="" placeholder="/api/auth/register"></div>
+                <div class="f"><label>body (JSON, blank = generated identity)</label><textarea name="body" placeholder='{"email":"x@y.com","password":"..."}'></textarea></div>
+                <div class="f" style="max-width:120px"><label>count (≤50)</label><input name="count" value="15"></div>
+                <button class="run" type="submit">▶ FIRE signup_race</button></form>
+              <div class="result" id="res-signup_race"></div></div></div>
+
+          <div class="grouphead"><div class="eyebrow">Next.js / Vercel — Level-2, individual buttons (scope-locked, tunneled)</div></div>
+          <div class="tool"><div class="th"><span class="nm">vercel_suite()</span><span class="cat" style="background:var(--acc,#6cf);color:#000">batch · read-only</span></div>
+            <div class="td"><div class="desc"><b>Batch.</b> Runs recon + source-map scan + build-manifest enum + middleware probe + cache detect + Vercel-ID extract in one pass; returns a verdict per check. Excludes the fire/race tools and the out-of-scope preview enum.</div>
+              <form class="ajax" action="/api/tool/vercel_suite" data-target="#res-vercel_suite" data-label="vercel_suite">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN vercel_suite (all read-only)</button></form>
+              <div class="result" id="res-vercel_suite"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">source_map_scan()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Probes <code>.js.map</code> for each JS chunk — any served map with sourcesContent means original TS/JSX (middleware, auth, env names) is recoverable.</div>
+              <form class="ajax" action="/api/tool/source_map_scan" data-target="#res-source_map_scan" data-label="source_map_scan">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN source_map_scan</button></form>
+              <div class="result" id="res-source_map_scan"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">build_manifest_enum()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Extracts the buildId, then pulls _buildManifest / app-pages-manifest to list every route — including ones not linked in the UI.</div>
+              <form class="ajax" action="/api/tool/build_manifest_enum" data-target="#res-build_manifest_enum" data-label="build_manifest_enum">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN build_manifest_enum</button></form>
+              <div class="result" id="res-build_manifest_enum"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">middleware_bypass()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Per protected route: path-normalization (//, /., trailing /, %2f, ;), OPTIONS/HEAD, forged auth header, XFF. Flags any 200 where the clean GET was gated. (nomore403 for exhaustive.)</div>
+              <form class="ajax" action="/api/tool/middleware_bypass" data-target="#res-middleware_bypass" data-label="middleware_bypass">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>path (blank = /dashboard,/admin,/account,/settings)</label><input name="path" value="" placeholder="/admin"></div>
+                <button class="run" type="submit">▶ RUN middleware_bypass</button></form>
+              <div class="result" id="res-middleware_bypass"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">cache_probe()</span><span class="cat">detect only</span></div>
+            <div class="td"><div class="desc"><b>Detects</b> cache-poisoning viability: is an unkeyed header reflected AND the response cacheable? Uses a unique cache-buster — never touches the real cache key. Does <b>not</b> poison.</div>
+              <form class="ajax" action="/api/tool/cache_probe" data-target="#res-cache_probe" data-label="cache_probe">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN cache_probe</button></form>
+              <div class="result" id="res-cache_probe"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">vercel_ids()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Extracts Vercel team / project / deployment IDs from the bundle + x-vercel-id. The api.vercel.com calls they feed are out of scope + need a leaked token — run those by hand.</div>
+              <form class="ajax" action="/api/tool/vercel_ids" data-target="#res-vercel_ids" data-label="vercel_ids">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN vercel_ids</button></form>
+              <div class="result" id="res-vercel_ids"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">auth_race()</span><span class="cat" style="background:var(--red);color:#fff">automated · fires</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Fires live (read-only GETs).</b> Sends <b>count</b> concurrent GETs at a protected route with a forged (or supplied) cookie; any 200 = middleware auth race. Capped 50.</div>
+              <form class="ajax" action="/api/tool/auth_race" data-target="#res-auth_race" data-label="auth_race">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>path</label><input name="path" value="/dashboard"></div><div class="f"><label>cookie (blank = forged admin JWT)</label><input name="cookie" value="" placeholder="session=..."></div><div class="f"><label>count (≤50)</label><input name="count" value="30"></div>
+                <button class="run" type="submit">▶ FIRE auth_race</button></form>
+              <div class="result" id="res-auth_race"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">coldstart_race()</span><span class="cat" style="background:var(--red);color:#fff">automated · fires</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Fires live (read-only GETs).</b> Sends <b>count</b> concurrent GETs at an API route; compares status + timing across the cold/warm window. Capped 50.</div>
+              <form class="ajax" action="/api/tool/coldstart_race" data-target="#res-coldstart_race" data-label="coldstart_race">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>path</label><input name="path" value="/api/session"></div><div class="f"><label>count (≤50)</label><input name="count" value="20"></div>
+                <button class="run" type="submit">▶ FIRE coldstart_race</button></form>
+              <div class="result" id="res-coldstart_race"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">preview_enum()</span><span class="cat">scope-gated</span></div>
+            <div class="td"><div class="desc">Derives *-git-main / *-git-dev preview hostnames (+ any you add, comma-sep) and probes /dashboard. Preview hosts are <b>separate scope entries</b> — any not in scope.yaml are refused, not sent.</div>
+              <form class="ajax" action="/api/tool/preview_enum" data-target="#res-preview_enum" data-label="preview_enum">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>extra hosts (comma-sep, optional)</label><input name="extra" value="" placeholder="foo-git-fix.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN preview_enum</button></form>
+              <div class="result" id="res-preview_enum"></div></div></div>
+
+          <div class="grouphead"><div class="eyebrow">Next.js / Vercel — ACTIVE exploitation (authorized in-scope targets only)</div></div>
+          <div class="tool"><div class="th"><span class="nm">auto_attack()</span><span class="cat" style="background:var(--red);color:#fff">active · chained</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Chained live run.</b> Recon, then auto-exploits every finding — pulls exposed source, probes hidden routes, queries a found Supabase key, bypass probes, auth race, cache poison — and returns one report with a findings list.</div>
+              <form class="ajax" action="/api/tool/auto_attack" data-target="#res-auto_attack" data-label="auto_attack">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN auto_attack</button></form>
+              <div class="result" id="res-auto_attack"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">source_pull()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">Downloads every exposed .js.map, parses it, and recovers the original source files — flagging middleware / auth / env files and returning a snippet of each.</div>
+              <form class="ajax" action="/api/tool/source_pull" data-target="#res-source_pull" data-label="source_pull">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN source_pull</button></form>
+              <div class="result" id="res-source_pull"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">route_probe()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">Probes hidden/admin/debug routes + any from the build manifest + any you add (comma-sep), unauthenticated. 200 = reachable without auth.</div>
+              <form class="ajax" action="/api/tool/route_probe" data-target="#res-route_probe" data-label="route_probe">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>extra routes (comma-sep, optional)</label><input name="routes" value="" placeholder="/admin,/api/internal/flush"></div>
+                <button class="run" type="submit">▶ RUN route_probe</button></form>
+              <div class="result" id="res-route_probe"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">supabase_probe()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">If a Supabase URL + anon key are in the bundle, calls the Supabase REST API with the key and reports readable tables/rows (RLS check). The *.supabase.co host is a separate scope entry — refused unless added to scope.yaml.</div>
+              <form class="ajax" action="/api/tool/supabase_probe" data-target="#res-supabase_probe" data-label="supabase_probe">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN supabase_probe</button></form>
+              <div class="result" id="res-supabase_probe"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">cache_poison()</span><span class="cat" style="background:var(--red);color:#fff">active · destructive</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Real cache poisoning.</b> Sends an unkeyed header (default X-Forwarded-Host) to the live cache key, then fetches clean to see if it persists. Poisons what other visitors would get — owned targets only.</div>
+              <form class="ajax" action="/api/tool/cache_poison" data-target="#res-cache_poison" data-label="cache_poison">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>header</label><input name="header" value="x-forwarded-host"></div><div class="f"><label>value (blank = auto canary)</label><input name="value" value="" placeholder="evil.example"></div>
+                <button class="run" type="submit">▶ FIRE cache_poison</button></form>
+              <div class="result" id="res-cache_poison"></div></div></div>
+
+          <div class="grouphead"><div class="eyebrow">Finding &amp; attacking the real backend (authenticated surface)</div></div>
+          <div class="tool"><div class="th"><span class="nm">backend_discover()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Finds the real backend the frontend calls — WITHOUT touching it. Pulls the CSP connect-src, external hostnames in the JS bundle, and NEXT_PUBLIC_* vars, and lists candidate backend hosts to add to scope.yaml.</div>
+              <form class="ajax" action="/api/tool/backend_discover" data-target="#res-backend_discover" data-label="backend_discover">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN backend_discover</button></form>
+              <div class="result" id="res-backend_discover"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">server_action_probe()</span><span class="cat">recon</span></div>
+            <div class="td"><div class="desc">Detects Next.js App Router Server Actions (the real mutation seam) — scans pages for action IDs + POST forms. Report only; invoke via POST with a Next-Action header.</div>
+              <form class="ajax" action="/api/tool/server_action_probe" data-target="#res-server_action_probe" data-label="server_action_probe">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN server_action_probe</button></form>
+              <div class="result" id="res-server_action_probe"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">idor_hunt()</span><span class="cat" style="background:var(--red);color:#fff">active · authed</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Active.</b> Sweeps an object endpoint across an ID range with YOUR session cookie. Distinct 200 bodies across IDs = missing object-level authz (BOLA/IDOR). Capped 50.</div>
+              <form class="ajax" action="/api/tool/idor_hunt" data-target="#res-idor_hunt" data-label="idor_hunt">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>endpoint ({id} or appended)</label><input name="endpoint" value="/api/user/{id}"></div><div class="f"><label>cookie (your session)</label><input name="cookie" value="" placeholder="session=..."></div><div class="f"><label>start</label><input name="start" value="1"></div><div class="f"><label>count</label><input name="count" value="10"></div>
+                <button class="run" type="submit">▶ RUN idor_hunt</button></form>
+              <div class="result" id="res-idor_hunt"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">mass_assign()</span><span class="cat" style="background:var(--red);color:#fff">active · authed</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Active.</b> POST/PUT your full body (with privileged fields added, e.g. role:admin) and report whether they are accepted/echoed = mass assignment / privilege escalation. Supply valid JSON including the injected keys.</div>
+              <form class="ajax" action="/api/tool/mass_assign" data-target="#res-mass_assign" data-label="mass_assign">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>endpoint</label><input name="endpoint" value="/api/profile"></div><div class="f"><label>cookie (your session)</label><input name="cookie" value="" placeholder="session=..."></div><div class="f"><label>body (JSON incl. injected keys)</label><input name="body" value="" placeholder="{"name":"x","role":"admin"}"></div><div class="f"><label>method</label><input name="method" value="POST"></div>
+                <button class="run" type="submit">▶ RUN mass_assign</button></form>
+              <div class="result" id="res-mass_assign"></div></div></div>
+
+          <div style="margin-top:16px"><div class="eyebrow">Auth &amp; login bypass (active — authorized in-scope targets only)</div></div>
+          <div class="tool"><div class="th"><span class="nm">login_bypass()</span><span class="cat" style="background:var(--red);color:#fff">active · fires</span></div>
+            <div class="td"><div class="desc"><b style="color:var(--red)">Fires login attempts.</b> SQLi / NoSQL / type-juggling auth-bypass payloads vs a wrong-cred baseline; a success-like response = possible bypass.</div>
+              <form class="ajax" action="/api/tool/login_bypass" data-target="#res-login_bypass" data-label="login_bypass">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>endpoint</label><input name="endpoint" value="/login"></div><div class="f"><label>user field</label><input name="user_field" value="email"></div><div class="f"><label>pass field</label><input name="pass_field" value="password"></div>
+                <button class="run" type="submit">▶ RUN login_bypass</button></form>
+              <div class="result" id="res-login_bypass"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">middleware_subrequest_bypass()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">Next.js middleware auth bypass via the x-middleware-subrequest header (CVE-2025-29927). A gated page returning 200 with the header = vulnerable.</div>
+              <form class="ajax" action="/api/tool/middleware_subrequest_bypass" data-target="#res-middleware_subrequest_bypass" data-label="middleware_subrequest_bypass">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>path (blank = dashboard/admin/account/settings)</label><input name="path" value="" placeholder="/admin"></div>
+                <button class="run" type="submit">▶ RUN middleware_subrequest_bypass</button></form>
+              <div class="result" id="res-middleware_subrequest_bypass"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">nextjs_image_ssrf()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">Probes /_next/image?url= for SSRF — does the optimizer fetch internal/metadata URLs (169.254.169.254, 127.0.0.1)? 200 w/ content = possible SSRF.</div>
+              <form class="ajax" action="/api/tool/nextjs_image_ssrf" data-target="#res-nextjs_image_ssrf" data-label="nextjs_image_ssrf">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN nextjs_image_ssrf</button></form>
+              <div class="result" id="res-nextjs_image_ssrf"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">proto_pollution()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">Sends __proto__ / constructor.prototype payloads to JSON endpoints; a 500 or changed behavior can indicate server-side prototype pollution (Node).</div>
+              <form class="ajax" action="/api/tool/proto_pollution" data-target="#res-proto_pollution" data-label="proto_pollution">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>endpoint (blank = common /api/*)</label><input name="endpoint" value="" placeholder="/api/profile"></div>
+                <button class="run" type="submit">▶ RUN proto_pollution</button></form>
+              <div class="result" id="res-proto_pollution"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">oauth_probe()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">Discovers OIDC/OAuth endpoints and tests redirect_uri validation — an accepted evil redirect_uri = open redirect / token theft.</div>
+              <form class="ajax" action="/api/tool/oauth_probe" data-target="#res-oauth_probe" data-label="oauth_probe">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div>
+                <button class="run" type="submit">▶ RUN oauth_probe</button></form>
+              <div class="result" id="res-oauth_probe"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">passwreset_probe()</span><span class="cat">active</span></div>
+            <div class="td"><div class="desc">Probes password-reset endpoints for X-Forwarded-Host reflection (poisoned reset links → account takeover). Confirm via the reset email's link host.</div>
+              <form class="ajax" action="/api/tool/passwreset_probe" data-target="#res-passwreset_probe" data-label="passwreset_probe">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>endpoint (blank = common)</label><input name="endpoint" value="" placeholder="/api/auth/forgot-password"></div><div class="f"><label>email</label><input name="email" value="test@example.com"></div>
+                <button class="run" type="submit">▶ RUN passwreset_probe</button></form>
+              <div class="result" id="res-passwreset_probe"></div></div></div>
+
+          <div style="margin-top:16px"><div class="eyebrow">Takeover &amp; cloud storage (other hosts — scope-gated, add to scope.yaml to scan)</div></div>
+          <div class="tool"><div class="th"><span class="nm">subdomain_takeover()</span><span class="cat">active · scope-gated</span></div>
+            <div class="td"><div class="desc">Fingerprints candidate subdomains for a dangling/unclaimed service (GitHub Pages, S3, Heroku, Shopify, Fastly …) = subdomain takeover. Subdomains are separate scope entries; out-of-scope ones are refused.</div>
+              <form class="ajax" action="/api/tool/subdomain_takeover" data-target="#res-subdomain_takeover" data-label="subdomain_takeover">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>subdomains (comma-sep, blank = common prefixes)</label><input name="subdomains" value="" placeholder="dev.example.com,cdn.example.com"></div>
+                <button class="run" type="submit">▶ RUN subdomain_takeover</button></form>
+              <div class="result" id="res-subdomain_takeover"></div></div></div>
+          <div class="tool"><div class="th"><span class="nm">cloud_buckets()</span><span class="cat">active · scope-gated</span></div>
+            <div class="td"><div class="desc">Derives S3/GCS/Azure bucket names from the target and checks existence + public listing. Cloud hosts (*.s3.amazonaws.com …) are separate scope entries; refused unless added to scope.yaml.</div>
+              <form class="ajax" action="/api/tool/cloud_buckets" data-target="#res-cloud_buckets" data-label="cloud_buckets">
+                <div class="f"><label>target</label><input name="target" value="https://outreach-engine-alpha.vercel.app"></div><div class="f"><label>extra bucket names (comma-sep, optional)</label><input name="names" value="" placeholder="mycompany,mycompany-assets"></div>
+                <button class="run" type="submit">▶ RUN cloud_buckets</button></form>
+              <div class="result" id="res-cloud_buckets"></div></div></div>
+
+
+
         </div>
       </section>
 
@@ -599,6 +894,49 @@
       </section>
 
       <!-- SCOPE -->
+      <!-- CUSTOM -->
+      <section class="view" data-view="custom">
+        <div><div class="eyebrow">drop-in</div><h2 class="sec">Custom tools — drop code on the box</h2>
+          <div class="hint" style="margin-top:6px">Drop a .py file in <code>custom_tools/</code> that calls <code>check(target)</code> and uses <code>safehttp</code>. It loads scope-locked &amp; tunneled, screened at load. See the README in that folder.</div></div>
+        <form class="ajax" action="/api/custom/reload" data-target="#res-custom-reload" data-label="reload custom tools"><button class="run" type="submit" style="max-width:240px">RELOAD CUSTOM TOOLS</button></form>
+        <div class="result" id="res-custom-reload"></div>
+        <div class="tools">
+          {% for t in custom_tools %}
+          <div class="tool"><div class="th"><span class="nm">{{ t.name }}()</span><span class="cat" style="{% if t.level=='unguarded' %}background:var(--red);color:#fff{% elif t.level=='guided' %}background:var(--orange);color:#000{% endif %}">{{ t.level }}</span></div>
+            <div class="td"><div class="desc">From {{ t.file }}.{% if t.warnings %} <span style="color:var(--orange)">({{ t.warnings|join('; ') }})</span>{% endif %}</div>
+              <form class="ajax" action="/api/tool/{{ t.name }}" data-target="#res-{{ t.name }}" data-label="{{ t.name }}">
+                <div class="f"><label>target</label><input name="target" value="http://172.28.0.2:3000"></div>
+                {% for p in t.params %}<div class="f"><label>{{ p }}</label><input name="{{ p }}" value=""></div>{% endfor %}
+                <button class="run" type="submit">RUN {{ t.name }}</button></form>
+              <div class="result" id="res-{{ t.name }}"></div></div></div>
+          {% endfor %}
+          {% if not custom_tools %}<div class="hint">No custom tools loaded. Drop a .py file in custom_tools/ and hit Reload.</div>{% endif %}
+        </div>
+        {% if custom_errors %}
+        <div style="margin-top:16px"><div class="eyebrow" style="color:var(--red)">could not load</div>
+          {% for r in custom_errors %}<div class="hint" style="color:var(--red)">{{ r.file }} — {{ r.reason }}</div>{% endfor %}</div>
+        {% endif %}
+      </section>
+
+      <!-- SAVED -->
+      <section class="view" data-view="saved">
+        <div><div class="eyebrow">holder</div><h2 class="sec">Saved runs — turn a run into a tool later</h2>
+          <div class="hint" style="margin-top:6px">Saved from any tool result via its <b>save run</b> button. Scaffold one into a draft Custom tool when ready.</div></div>
+        <div class="tools">
+          {% for s in saved_runs %}
+          <div class="tool"><div class="th"><span class="nm">{{ s.tool }}</span><span class="cat">saved</span></div>
+            <div class="td"><div class="desc">{{ s.target }}{% if s.kind %} · {{ s.kind }}{% endif %}</div>
+              <pre style="max-height:150px;overflow:auto">{{ s.output[:1200] }}</pre>
+              <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">
+                <form class="ajax" action="/api/runs/scaffold" data-target="#sc_{{ s.id }}"><input type="hidden" name="file" value="{{ s.file }}"><button class="run" type="submit">scaffold tool</button></form>
+                <form class="ajax" action="/api/runs/delete" data-target="#sc_{{ s.id }}"><input type="hidden" name="file" value="{{ s.file }}"><button class="run danger" type="submit">delete</button></form>
+              </div>
+              <div id="sc_{{ s.id }}" class="result"></div></div></div>
+          {% endfor %}
+          {% if not saved_runs %}<div class="hint">No saved runs yet. Run a tool, then click "save run" on its result.</div>{% endif %}
+        </div>
+      </section>
+
       <section class="view" data-view="scope">
         <div><div class="eyebrow">authorization</div><h2 class="sec">Scope — the only targets anything may touch</h2></div>
         <div class="note">Default-deny. A host with a port authorizes only that port; a host alone authorizes any port. Everything not listed is refused on every call. Paste a full URL (the host — and port, if present — is extracted) or type a host.</div>

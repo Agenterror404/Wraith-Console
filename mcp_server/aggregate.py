@@ -1,6 +1,6 @@
 """Scope-enforcing aggregation layer — the single choke point every tool call
-passes through before reaching an upstream (local sandboxed tools, or an
-external web-recon upstream that can reach the public internet).
+passes through before reaching an upstream (local sandboxed tools OR the user's
+the-reckoning web-recon tools, which can physically reach the whole internet).
 
 Hardened per security review (C1): scope is enforced by VALUE SHAPE, not by
 argument name. Every string anywhere in the args that looks like a destination

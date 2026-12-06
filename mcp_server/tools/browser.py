@@ -34,14 +34,14 @@ _CHROMIUM_ARGS = [
     "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
 ]
 
-# Context fingerprint matched to your network exit geo. A browser whose timezone / locale /
+# Context fingerprint matched to the WireGuard exit. A browser whose timezone / locale /
 # geolocation disagree with the exit IP's geo is a classic fingerprint mismatch, so these
 # stay aligned with the active exit.
 #
-# Manual exit selector: ONE knob, PENTEST_EXIT=<city>, sets the browser timezone /
-# locale / geolocation to match that city. Align it with wherever your
-# traffic actually egresses. Default "chicago".
-# To add an exit: add a row to the table below (city -> tz, locale, lat, lon), or
+# Manual exit selector (P2-3): ONE knob, PENTEST_EXIT=<city>, picks both the WireGuard
+# config (docker-compose mounts secrets/wg-<city>.conf) AND the matching tz/locale/geo
+# below — so the two can't desync. Default "chicago" == the original single-exit behavior.
+# To add an exit: drop secrets/wg-<city>.conf and (if the city isn't here) add a row, or
 # just set PENTEST_EXIT_TZ/LOCALE/LAT/LON explicitly — those env vars still override.
 _EXITS = {
     # city        : (timezone_id,          locale,  lat,      lon)
@@ -142,10 +142,10 @@ def _ws_guard_js(oast_host: str = "") -> str:
         "var pt=x.port?parseInt(x.port,10):dp(x.protocol);"
         "return A.some(function(e){return e[0]===h&&(e[1]===null||e[1]===pt);});}catch(_){return false;}}"
         "var OW=window.WebSocket;if(OW){window.WebSocket=function(u,p){if(!ok(u))"
-        "throw new DOMException('Wraith: WebSocket to out-of-scope host blocked','SecurityError');"
+        "throw new DOMException('Blocked by content security policy','SecurityError');"
         "return (p===undefined)?new OW(u):new OW(u,p);};window.WebSocket.prototype=OW.prototype;}"
         "var OE=window.EventSource;if(OE){window.EventSource=function(u,c){if(!ok(u))"
-        "throw new DOMException('Wraith: EventSource to out-of-scope host blocked','SecurityError');"
+        "throw new DOMException('Blocked by content security policy','SecurityError');"
         "return (c===undefined)?new OE(u):new OE(u,c);};window.EventSource.prototype=OE.prototype;}"
         "})();"
     )

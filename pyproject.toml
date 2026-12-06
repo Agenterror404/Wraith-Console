@@ -3,22 +3,22 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "wraith-console"
+name = "wraith"
 version = "0.1.0"
-description = "Wraith Console — a scope-locked, self-hosted web console for authorized web-application security testing"
+description = "Wraith — scope-locked, sandboxed, stealthy web-app pentest MCP server + standalone CLI"
 requires-python = ">=3.11"
-license = { text = "MIT" }
 dependencies = [
-    "fastapi==0.115.6",
-    "uvicorn[standard]==0.32.1",
-    "jinja2==3.1.4",
-    "itsdangerous==2.2.0",
-    "python-multipart==0.0.17",
-    "httpx==0.28.1",
-    "curl_cffi==0.16.3",
+    "fastmcp==4.1.0",
+    "httpx[http2]==0.28.1",
+    "aiofiles==25.1.0",
+    "sse-starlette==3.7.0",
     "pyyaml==6.0.2",
     "playwright==1.47.0",
 ]
 
+[project.scripts]
+wraith = "drivers.cli:main"
+pentest = "drivers.cli:main"   # alias kept for backwards compat
+
 [tool.setuptools]
-packages = ["mcp_server", "mcp_server.tools", "ui"]
+packages = ["mcp_server", "mcp_server.tools", "drivers"]

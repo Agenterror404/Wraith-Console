@@ -1,0 +1,24 @@
+"""Draft tool scaffolded from a saved run on {ts}.
+Reference run: tool={tool}  target={target}
+Sample output (trimmed):
+{sample}
+
+Implement your logic below; it loads as a Custom tool (scope-locked + tunneled).
+"""
+from mcp_server.scope_guard import check
+from mcp_server import safehttp, stealth
+from mcp_server.config import HTTP_TIMEOUT
+
+
+def {name}(target):
+    check(target)
+    out = {{"target": target}}
+    with safehttp.client(target, timeout=HTTP_TIMEOUT, follow_redirects=True,
+                         headers=stealth.headers()) as c:
+        r = c.get(target)
+        out["status"] = r.status_code
+    # TODO: build on the reference run above
+    return out
+
+
+WRAITH_TOOLS = {{"{name}": {name}}}

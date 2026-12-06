@@ -1,7 +1,7 @@
 """Pinned, browser-impersonating HTTP for the in-process tools (H-2 + stealth).
 
-The in-process methodology tools run from wraith-ui, which has real outbound
-egress. This module does two jobs:
+The in-process methodology tools run from wraith-ui, which has real (now WireGuard-
+tunneled) egress. This module does two jobs:
 
   1. Anti-rebind (H-2): scope-check the host, resolve + validate the IP ONCE
      (scope_guard.resolve_pin, which rejects blocked ranges incl. IPv4-mapped IPv6),
@@ -13,7 +13,7 @@ egress. This module does two jobs:
      so recon_http / enum_paths and the other in-process probes present a real Chrome
      ClientHello, HTTP/2 profile and header set — not an httpx fingerprint (httpx
      advertises 36 ciphers vs Chrome's 15, JA4 t13d3614h1_...) that a WAF flags as a
-     tool. A VPN hides the source IP; this hides the client fingerprint.
+     tool. WireGuard hides the source IP; this hides the client fingerprint.
 
 Drop-in for the subset of httpx the tools use: get / post / request + client (multi-
 request flows). Responses are curl_cffi Response objects — status_code / headers
@@ -30,6 +30,7 @@ from curl_cffi import CurlHttpVersion, CurlOpt
 from curl_cffi import requests as _cc
 from curl_cffi.requests import exceptions as _cce
 
+from .config import load_scope
 from .scope_guard import resolve_pin
 
 # curl_cffi browser profile. "chrome" tracks the newest Chrome the installed curl_cffi
@@ -65,11 +66,24 @@ def _clean_headers(h):
     return keep or None
 
 
+def _response_cap(default: int = 30) -> int:
+    """Live read of settings.max_response_time (seconds) from scope.yaml. Falls back to the
+    previous curl_cffi default (30s) when unset/unreadable, so behavior changes only once the
+    operator sets the cap. Read fresh each call so edits take effect without a restart."""
+    try:
+        v = load_scope().get("settings", {}).get("max_response_time")
+        return int(v) if v else default
+    except Exception:
+        return default
+
+
 def _map(kw: dict) -> dict:
     """Translate the httpx-style kwargs the callers pass into curl_cffi ones."""
     out = {}
     if "timeout" in kw:
         out["timeout"] = kw["timeout"]
+    else:
+        out["timeout"] = _response_cap()  # no explicit timeout -> scope.yaml max_response_time (was curl_cffi's 30s)
     if "follow_redirects" in kw:
         out["allow_redirects"] = bool(kw["follow_redirects"])
     elif "allow_redirects" in kw:
@@ -83,6 +97,17 @@ def _map(kw: dict) -> dict:
     return out
 
 
+def _allow_http2(default: bool = True) -> bool:
+    """Live read of settings.allow_http2 from scope.yaml. Default true keeps Chrome's ALPN-
+    negotiated HTTP/2 on https:// (the current behavior); false forces HTTP/1.1 on every leg.
+    Read fresh each call so an edit applies without a restart."""
+    try:
+        v = load_scope().get("settings", {}).get("allow_http2")
+        return default if v is None else bool(v)
+    except Exception:
+        return default
+
+
 def _session(url: str) -> "_cc.Session":
     host, _ = _host_port(url)
     ip = resolve_pin(host)  # validates (raises scope_guard.OutOfScope on blocked/rebind) + returns a vetted IP
@@ -90,9 +115,11 @@ def _session(url: str) -> "_cc.Session":
     # plain HTTP/1.1 server rejects the h2 preface and drops the connection ("empty reply"),
     # silently breaking every in-process tool against an http:// target. Real Chrome only
     # speaks h2 over TLS anyway, so pin HTTP/1.1 for http:// (no fingerprint loss) and leave
-    # https:// on the default (ALPN-negotiated h2, matching Chrome).
+    # https:// on the default (ALPN-negotiated h2, matching Chrome) UNLESS the operator turned
+    # allow_http2 off in scope.yaml.
     kw = {"impersonate": IMPERSONATE, "curl_options": _pin_opts(host, ip)}
-    if urlparse(url if "://" in url else f"http://{url}").scheme != "https":
+    is_https = urlparse(url if "://" in url else f"http://{url}").scheme == "https"
+    if not is_https or not _allow_http2():
         kw["http_version"] = CurlHttpVersion.V1_1
     return _cc.Session(**kw)
 
